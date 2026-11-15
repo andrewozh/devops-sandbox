@@ -27,6 +27,11 @@ spec:
               git daemon --base-path=/git --export-all --reuseaddr --verbose --enable=upload-pack /git
           ports:
             - containerPort: 9418
+          # the pod is only ready when the daemon listens (apk add takes a while), argocd retries are slow
+          readinessProbe:
+            tcpSocket:
+              port: 9418
+            periodSeconds: 3
           volumeMounts:
             - name: git-repo
               mountPath: /git

@@ -11,7 +11,7 @@ services:
       FLOCI_HOSTNAME: floci
       FLOCI_SERVICES_DOCKER_NETWORK: floci_default
       FLOCI_STORAGE_MODE: memory
-      FLOCI_SERVICES_EKS_MAX_MEMORY_MIB: "4096"
+      FLOCI_SERVICES_EKS_MAX_MEMORY_MIB: "5120"
 
   # Floci publishes only the EKS API port: publish ingress 80/443 to the host through this proxy
   ingress-proxy:

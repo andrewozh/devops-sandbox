@@ -42,6 +42,7 @@ ca-secret: ca ## `ca` secret for the cert-manager ClusterIssuer; certificates si
 	@if [ "$$(kubectl get secret -n ingress ca -o jsonpath='{.data.tls\.crt}' 2>/dev/null | base64 -d)" != "$$(cat .ca/ca.crt)" ]; then \
 		kubectl delete secret -n ingress ca --ignore-not-found && \
 		kubectl create secret tls -n ingress ca --cert=.ca/ca.crt --key=.ca/ca.key && \
+		{ kubectl get crd certificates.cert-manager.io >/dev/null 2>&1 || exit 0; } && \
 		kubectl get certificate -A -o jsonpath='{range .items[*]}{.metadata.namespace} {.spec.secretName}{"\n"}{end}' | \
 			while read ns s; do kubectl delete secret -n $$ns $$s --ignore-not-found; done; \
 	fi
@@ -63,6 +64,7 @@ git: ## Copy committed HEAD of this repo into the k3s container for the in-clust
 
 root: ## Git server + the original _argocd-infra/app.yaml patched for Floci (repo, revision and values from ../../floci.yaml)
 	kubectl apply -f local-git-server.yaml
+	kubectl rollout status deploy/git-server -n default --timeout=300s
 	yq '.spec.source.repoURL = load("../../floci.yaml").repo | .spec.source.targetRevision = load("../../floci.yaml").targetRevision | .spec.source.helm.valueFiles += ["/floci.yaml"]' ../../_argocd-infra/app.yaml | kubectl apply -f -
 
 # Local wildcard DNS: every *.$(DOMAIN) -> 127.0.0.1 (instead of editing /etc/hosts for each ingress host).
@@ -92,6 +94,8 @@ dnsmasq-remove: ## Undo dnsmasq setup for $(DOMAIN)
 	rm -f $(BREW)/etc/dnsmasq.d/$(DOMAIN).conf
 	sudo brew services stop dnsmasq
 
-destroy: ## Delete everything from Floci and stop it
+destroy: ## Delete everything from Floci and stop it (also containers and volumes Floci leaves behind, e.g. the ECR registry)
 	cd $(TF) && terragrunt run --all --non-interactive -- destroy -auto-approve || true
+	@ids="$$(docker ps -aq --filter label=floci_emulator=floci-aws)"; [ -z "$$ids" ] || docker rm -f $$ids
 	docker compose down
+	@vols="$$(docker volume ls -q --filter name=floci-aws)"; [ -z "$$vols" ] || docker volume rm $$vols
