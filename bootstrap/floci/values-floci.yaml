@@ -1,0 +1,6 @@
+# Trimmed Argo CD for a single small Floci EKS cluster (k3s container)
+argo-cd:
+  dex:
+    enabled: false
+  notifications:
+    enabled: false
