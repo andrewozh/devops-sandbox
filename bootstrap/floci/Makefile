@@ -37,10 +37,12 @@ argocd: ## Deploy argocd as Helm Chart (trimmed)
 		-f ../../_argocd/values-override.yaml -f values-floci.yaml --wait --timeout 10m
 	# Password: admin (set in kind bootstrap); here: kubectl -n argocd get secret argocd-initial-admin-secret
 
-prepare: ## ingress-ready node label (ingress-nginx hostPort) and a `standard` StorageClass
+prepare: ## ingress-ready node label (ingress-nginx hostPort), `standard` StorageClass, `ca` secret for the cert-manager ClusterIssuer
 	@$(KUBECTL) label node --all ingress-ready=true --overwrite
 	@$(KUBECTL) apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.31/deploy/local-path-storage.yaml
 	@$(KUBECTL) apply -f storageclass.yaml
+	@$(KUBECTL) create ns ingress 2>/dev/null || true
+	@$(KUBECTL) create secret generic -n ingress ca --from-file=tls.crt=../kind/ca.crt --from-file=tls.key=../kind/ca.key 2>/dev/null || true
 
 git: ## Copy committed HEAD of this repo into the k3s container for the in-cluster git server (re-run after every commit)
 	rm -rf $${TMPDIR:-/tmp}/floci-repo.git

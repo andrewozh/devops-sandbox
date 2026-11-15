@@ -6,6 +6,7 @@ targetRevision: HEAD
 
 # only these applications (applications/<name>/argo.yaml), empty = all
 apps:
+  - cert-manager
   - ingress-nginx
   - kube-prometheus-stack
   - vault
@@ -13,11 +14,11 @@ apps:
 clouds:
   - name: local
     accounts:
-      - name: main
+      - name: floci
         environments:
           - name: common
 
 global:
   cloud: local
-  account: main
+  account: floci
   env: common

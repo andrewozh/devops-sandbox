@@ -1,4 +1,4 @@
-{{- if eq .Values.global.env "common" }}
+{{- if and (eq .Values.global.env "common") (or (not (hasKey .Values "istio")) .Values.istio.enabled) }}
 # COMMON CLUSTER: Expose Prometheus remote write endpoint via east-west gateway
 apiVersion: networking.istio.io/v1beta1
 kind: Gateway
@@ -37,7 +37,7 @@ spec:
           number: 9090
 {{- end }}
 ---
-{{- if eq .Values.global.env "stage" }}
+{{- if and (eq .Values.global.env "stage") (or (not (hasKey .Values "istio")) .Values.istio.enabled) }}
 # STAGE CLUSTER: ServiceEntry to reach common cluster's Istio east-west gateway
 apiVersion: networking.istio.io/v1beta1
 kind: ServiceEntry
