@@ -47,7 +47,7 @@ prepare: ## ingress-ready node label (ingress-nginx hostPort), `standard` Storag
 git: ## Copy committed HEAD of this repo into the k3s container for the in-cluster git server (re-run after every commit)
 	rm -rf $${TMPDIR:-/tmp}/floci-repo.git
 	git clone -q --bare ../.. $${TMPDIR:-/tmp}/floci-repo.git
-	docker exec $(NODE) sh -c 'rm -rf /git && mkdir -p /git'
+	docker exec $(NODE) sh -c 'mkdir -p /git && find /git -mindepth 1 -delete'
 	docker cp $${TMPDIR:-/tmp}/floci-repo.git/. $(NODE):/git/
 	docker exec $(NODE) chown -R 0:0 /git
 
