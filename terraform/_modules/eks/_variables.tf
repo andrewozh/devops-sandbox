@@ -46,3 +46,21 @@ variable "tags_all" {
   type        = map(string)
   default     = {}
 }
+
+variable "use_latest_ami_release_version" {
+  description = "Resolve the latest node AMI release through the public SSM parameter (set false for emulators like Floci)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_cluster_creator_admin_permissions" {
+  description = "Grant the cluster creator admin access (set false when the caller is not an IAM user/role, e.g. Floci)"
+  type        = bool
+  default     = true
+}
+
+variable "admin_user_arn" {
+  description = "IAM user ARN granted cluster admin through an access entry, null to skip"
+  type        = string
+  default     = "arn:aws:iam::066477712859:user/andrew.ozhegov"
+}
