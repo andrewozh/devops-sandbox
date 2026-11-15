@@ -19,11 +19,11 @@ tf-vpc: floci ## Create VPC in Floci
 tf-eks: tf-vpc tf-iam ## Create EKS cluster (k3s container) in Floci
 	cd $(TF)/eks && AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test terragrunt apply -auto-approve --non-interactive
 
-tf-iam: floci ## IAM user + access key for kubectl (EKS token auth rejects test/test)
-	cd ../../terraform/floci/iam/kube-admin && AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test terragrunt apply -auto-approve --non-interactive
+tf-iam: floci ## IAM user (shared iam/user module) + access key for kubectl (EKS token auth rejects test/test)
+	cd ../../terraform/floci/iam/users && AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test terragrunt apply -auto-approve --non-interactive
 
 user: tf-iam ## Write the kube-admin key from terraform outputs to ./.kube-admin.key
-	@cd ../../terraform/floci/iam/kube-admin && echo "$$(terragrunt output -raw access_key_id) $$(terragrunt output -raw secret_access_key)" > $(CURDIR)/.kube-admin.key
+	@cd ../../terraform/floci/iam/users && echo "$$(terragrunt output -json access_key_ids | jq -r '.["kube-admin"]') $$(terragrunt output -json access_key_secrets | jq -r '.["kube-admin"]')" > $(CURDIR)/.kube-admin.key
 	@chmod 600 .kube-admin.key
 
 kubeconfig: user ## Write ./.kubeconfig for the Floci cluster

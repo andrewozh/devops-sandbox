@@ -11,7 +11,7 @@ dependency "vpc" {
 }
 
 dependency "kube_admin" {
-  config_path = "../../iam/kube-admin"
+  config_path = "../../iam/users"
 }
 
 inputs = {
@@ -26,7 +26,7 @@ inputs = {
 
   access_entries = {
     kube_admin = {
-      principal_arn = dependency.kube_admin.outputs.arn
+      principal_arn = dependency.kube_admin.outputs.arns["kube-admin"]
       type          = "STANDARD"
       policy_associations = {
         admin = {

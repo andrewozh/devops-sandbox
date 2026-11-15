@@ -7,5 +7,5 @@ module "iam_user" {
   name                    = each.key
   force_destroy           = true
   password_reset_required = false
-  create_iam_access_key   = false
+  create_iam_access_key   = var.create_access_keys
 }
