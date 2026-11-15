@@ -1,4 +1,4 @@
-.PHONY: floci infra aws-profile kubeconfig argocd ca ca-secret trust-ca prepare git root dnsmasq dnsmasq-config dnsmasq-start dnsmasq-resolver dnsmasq-test dnsmasq-remove destroy
+.PHONY: floci infra aws-profile kubeconfig argocd ca ca-secret trust-ca untrust-ca prepare git root dnsmasq dnsmasq-config dnsmasq-start dnsmasq-resolver dnsmasq-test dnsmasq-remove destroy
 all: floci infra aws-profile kubeconfig argocd prepare git root
 
 export TG_TF_PATH := tofu
@@ -31,10 +31,16 @@ argocd: ## Deploy argocd as Helm Chart (trimmed)
 		-f ../../_argocd/values-override.yaml -f values-floci.yaml --wait --timeout 10m
 	# UI: kubectl -n argocd port-forward svc/argocd-server 8080:80 (auth is disabled in values-override.yaml)
 
-ca: ## Generate a CA for the ingress certificates (10 years, once; ./.ca is gitignored)
+# The CA is trusted system-wide, so it is name-constrained: even with its key leaked it can only sign these names
+CA_NAMES := $(DOMAIN) localhost.floci.io
+comma := ,
+space := $(empty) $(empty)
+
+ca: ## Generate a name-constrained CA for the ingress certificates (10 years, once; ./.ca is gitignored)
 	@test -s .ca/ca.crt || { mkdir -p .ca && openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes \
 		-keyout .ca/ca.key -out .ca/ca.crt -subj "/CN=floci $(DOMAIN) CA" \
-		-addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null \
+		-addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+		-addext "nameConstraints=critical,$(subst $(space),$(comma),$(foreach n,$(CA_NAMES),permitted;DNS:$(n)))" 2>/dev/null \
 		&& chmod 600 .ca/ca.key && echo "generated .ca/ca.crt"; }
 
 ca-secret: ca ## `ca` secret for the cert-manager ClusterIssuer; certificates signed by another CA are reissued
@@ -47,8 +53,12 @@ ca-secret: ca ## `ca` secret for the cert-manager ClusterIssuer; certificates si
 			while read ns s; do kubectl delete secret -n $$ns $$s --ignore-not-found; done; \
 	fi
 
-trust-ca: ca ## Trust the CA in the macOS system keychain (asks for sudo)
+trust-ca: ca ## Trust the CA in the macOS system keychain, replacing an older one with the same name (asks for sudo)
+	@while sudo security delete-certificate -c "floci $(DOMAIN) CA" /Library/Keychains/System.keychain >/dev/null 2>&1; do :; done
 	sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain .ca/ca.crt
+
+untrust-ca: ## Remove the CA from the macOS system keychain (asks for sudo)
+	sudo security delete-certificate -c "floci $(DOMAIN) CA" /Library/Keychains/System.keychain
 
 prepare: ca-secret ## ingress-ready node label (ingress-nginx hostPort), `standard` StorageClass
 	kubectl label node --all ingress-ready=true --overwrite
