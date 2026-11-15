@@ -1,0 +1,49 @@
+# Same idea as bootstrap/demo/local-git-server.yaml: argocd reads the repo from a git daemon in the cluster.
+# /git is a hostPath inside the k3s container, filled by `make git` (docker cp of a bare clone).
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-server
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: git-server
+  template:
+    metadata:
+      labels:
+        app: git-server
+    spec:
+      containers:
+        - name: git-server
+          image: alpine:latest
+          command: ["sh", "-c"]
+          args:
+            - |
+              apk add --no-cache git git-daemon
+              git config --global --add safe.directory '*'
+              git daemon --base-path=/git --export-all --reuseaddr --verbose --enable=upload-pack /git
+          ports:
+            - containerPort: 9418
+          volumeMounts:
+            - name: git-repo
+              mountPath: /git
+      volumes:
+        - name: git-repo
+          hostPath:
+            path: /git
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-server
+  namespace: default
+spec:
+  selector:
+    app: git-server
+  ports:
+    - port: 9418
+      targetPort: 9418
