@@ -102,7 +102,7 @@ kube-prometheus-stack:
         type: prometheus
         url: http://kube-prometheus-stack-prometheus:9090
         access: proxy
-        isDefault: true
+        isDefault: false # the chart datasource is already default (Grafana 11 allows one)
         jsonData:
           timeInterval: 30s
           queryTimeout: 300s
