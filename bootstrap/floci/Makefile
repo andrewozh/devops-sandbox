@@ -1,5 +1,5 @@
-.PHONY: floci tf-vpc tf-eks user kubeconfig argocd prepare git root init destroy
-all: floci tf-vpc tf-eks user kubeconfig argocd prepare git root
+.PHONY: floci tf-vpc tf-iam tf-eks user kubeconfig argocd prepare git root init destroy
+all: floci tf-vpc tf-iam tf-eks user kubeconfig argocd prepare git root
 
 E := http://localhost:4566
 export AWS_DEFAULT_REGION := us-east-1
@@ -16,15 +16,15 @@ floci: ## Start Floci (needs Docker)
 tf-vpc: floci ## Create VPC in Floci
 	cd $(TF)/vpc && AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test terragrunt apply -auto-approve --non-interactive
 
-tf-eks: tf-vpc ## Create EKS cluster (k3s container) in Floci
+tf-eks: tf-vpc tf-iam ## Create EKS cluster (k3s container) in Floci
 	cd $(TF)/eks && AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test terragrunt apply -auto-approve --non-interactive
 
-user: ## IAM user + key for kubectl (EKS token auth rejects test/test)
-	@test -s .kube-admin.key || { \
-		AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test aws --endpoint-url $(E) iam create-user --user-name kube-admin >/dev/null; \
-		AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test aws --endpoint-url $(E) iam create-access-key --user-name kube-admin \
-			--query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text > .kube-admin.key; \
-		chmod 600 .kube-admin.key; }
+tf-iam: floci ## IAM user + access key for kubectl (EKS token auth rejects test/test)
+	cd ../../terraform/floci/iam/kube-admin && AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test terragrunt apply -auto-approve --non-interactive
+
+user: tf-iam ## Write the kube-admin key from terraform outputs to ./.kube-admin.key
+	@cd ../../terraform/floci/iam/kube-admin && echo "$$(terragrunt output -raw access_key_id) $$(terragrunt output -raw secret_access_key)" > $(CURDIR)/.kube-admin.key
+	@chmod 600 .kube-admin.key
 
 kubeconfig: user ## Write ./.kubeconfig for the Floci cluster
 	AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test aws --endpoint-url $(E) eks update-kubeconfig --name eks-common
