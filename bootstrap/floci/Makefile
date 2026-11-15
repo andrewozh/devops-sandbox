@@ -80,7 +80,8 @@ root: ## Git server + the original _argocd-infra/app.yaml patched for Floci (rep
 vault: ## Sync the vault app (no autosync), initialize and unseal Vault; keys and root token in ./.secret (gitignored). Safe to re-run
 	@app="$$(yq '.global.env' ../../floci.yaml)-vault"; \
 	until kubectl get application $$app -n argocd >/dev/null 2>&1; do echo "waiting for application $$app"; sleep 5; done; \
-	kubectl patch application $$app -n argocd --type merge -p '{"operation":{"sync":{"syncOptions":["CreateNamespace=true"]}}}'; \
+	opts="$$(kubectl get application $$app -n argocd -o json | jq -c '.spec.syncPolicy.syncOptions')"; \
+	kubectl patch application $$app -n argocd --type merge -p "{\"operation\":{\"sync\":{\"syncOptions\":$$opts}}}"; \
 	until kubectl get pod vault-0 -n vault >/dev/null 2>&1; do echo "waiting for vault-0"; sleep 5; done; \
 	kubectl wait --for=jsonpath='{.status.phase}'=Running pod/vault-0 -n vault --timeout=300s; \
 	until [ -n "$$(kubectl exec -n vault vault-0 -- vault status -format=json 2>/dev/null)" ]; do sleep 3; done; \
