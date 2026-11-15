@@ -1,4 +1,4 @@
-.PHONY: floci infra aws-profile kubeconfig argocd ca ca-secret trust-ca untrust-ca prepare git root dnsmasq dnsmasq-config dnsmasq-start dnsmasq-resolver dnsmasq-test dnsmasq-remove destroy
+.PHONY: floci infra aws-profile kubeconfig argocd ca ca-secret trust-ca untrust-ca prepare git root vault dnsmasq dnsmasq-config dnsmasq-start dnsmasq-resolver dnsmasq-test dnsmasq-remove destroy
 all: floci infra aws-profile kubeconfig argocd prepare git root
 
 export TG_TF_PATH := tofu
@@ -76,6 +76,22 @@ root: ## Git server + the original _argocd-infra/app.yaml patched for Floci (rep
 	kubectl apply -f local-git-server.yaml
 	kubectl rollout status deploy/git-server -n default --timeout=300s
 	yq '.spec.source.repoURL = load("../../floci.yaml").repo | .spec.source.targetRevision = load("../../floci.yaml").targetRevision | .spec.source.helm.valueFiles += ["/floci.yaml"]' ../../_argocd-infra/app.yaml | kubectl apply -f -
+
+vault: ## Sync the vault app (no autosync), initialize and unseal Vault; keys and root token in ./.secret (gitignored). Safe to re-run
+	@app="$$(yq '.global.env' ../../floci.yaml)-vault"; \
+	until kubectl get application $$app -n argocd >/dev/null 2>&1; do echo "waiting for application $$app"; sleep 5; done; \
+	kubectl patch application $$app -n argocd --type merge -p '{"operation":{"sync":{"syncOptions":["CreateNamespace=true"]}}}'; \
+	until kubectl get pod vault-0 -n vault >/dev/null 2>&1; do echo "waiting for vault-0"; sleep 5; done; \
+	kubectl wait --for=jsonpath='{.status.phase}'=Running pod/vault-0 -n vault --timeout=300s; \
+	until [ -n "$$(kubectl exec -n vault vault-0 -- vault status -format=json 2>/dev/null)" ]; do sleep 3; done; \
+	if [ "$$(kubectl exec -n vault vault-0 -- vault status -format=json 2>/dev/null | jq -r .initialized)" != "true" ]; then \
+		kubectl exec -n vault vault-0 -- vault operator init > .secret && chmod 600 .secret && echo "initialized, keys in .secret"; \
+	fi; \
+	[ -s .secret ] || { echo "Vault is initialized but ./.secret is missing: cannot unseal"; exit 1; }; \
+	if [ "$$(kubectl exec -n vault vault-0 -- vault status -format=json 2>/dev/null | jq -r .sealed)" = "true" ]; then \
+		grep "Unseal Key" .secret | awk '{print $$4}' | head -3 | while read key; do kubectl exec -n vault vault-0 -- vault operator unseal $$key >/dev/null; done; \
+	fi; \
+	kubectl exec -n vault vault-0 -- vault status | grep -E "^(Initialized|Sealed)"
 
 # Local wildcard DNS: every *.$(DOMAIN) -> 127.0.0.1 (instead of editing /etc/hosts for each ingress host).
 # dnsmasq answers, macOS sends only $(DOMAIN) queries to it through /etc/resolver. Needs sudo for port 53 and /etc/resolver.
