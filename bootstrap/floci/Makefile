@@ -43,9 +43,9 @@ git: ## Copy committed HEAD of this repo into the k3s container for the in-clust
 	docker cp $${TMPDIR:-/tmp}/floci-repo.git/. $(NODE):/git/
 	docker exec $(NODE) chown -R 0:0 /git
 
-root: ## Git server + root argocd Application (appsets for the apps listed in ../../floci.yaml)
+root: ## Git server + the original _argocd-infra/app.yaml patched for Floci (repo, revision and values from ../../floci.yaml)
 	kubectl apply -f local-git-server.yaml
-	kubectl apply -f app.yaml
+	yq '.spec.source.repoURL = load("../../floci.yaml").repo | .spec.source.targetRevision = load("../../floci.yaml").targetRevision | .spec.source.helm.valueFiles += ["/floci.yaml"]' ../../_argocd-infra/app.yaml | kubectl apply -f -
 
 destroy: ## Delete everything from Floci and stop it
 	cd $(TF) && terragrunt run --all --non-interactive -- destroy -auto-approve || true
