@@ -19,5 +19,4 @@ inputs = {
   # Floci: no public EKS AMI SSM params, caller is account root, no real IAM user
   use_latest_ami_release_version           = false
   enable_cluster_creator_admin_permissions = false
-  admin_user_arn                           = null
 }

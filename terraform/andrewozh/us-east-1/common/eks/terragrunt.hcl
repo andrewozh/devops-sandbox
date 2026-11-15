@@ -32,6 +32,21 @@ inputs = {
   
   avoid_billing = local.account_vars.locals.avoid_billing
 
+  # cluster admins: every account user in the admin group
+  access_entries = {
+    for u in local.account_vars.locals.users :
+    replace(u.name, ".", "_") => {
+      principal_arn = "arn:aws:iam::${local.account_vars.locals.aws_account_id}:user/${u.name}"
+      type          = "STANDARD"
+      policy_associations = {
+        admin = {
+          policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+          access_scope = { type = "cluster" }
+        }
+      }
+    } if contains(u.groups, "admin")
+  }
+
   tags_all = merge(
     local.account_vars.locals.tags,
     local.region_vars.locals.tags,

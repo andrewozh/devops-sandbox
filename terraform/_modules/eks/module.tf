@@ -8,24 +8,6 @@ provider "kubernetes" {
   }
 }
 
-locals {
-  access_entries = var.admin_user_arn == null ? {} : {
-    andrew_ozhegov = {
-      principal_arn = var.admin_user_arn
-      type          = "STANDARD"
-
-      policy_associations = {
-        admin = {
-          policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
-          access_scope = {
-            type = "cluster"
-          }
-        }
-      }
-    }
-  }
-}
-
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "21.2.0"
@@ -149,7 +131,7 @@ module "eks" {
 
   # TODO: karpenter node access entry is disabled: it referenced module.karpenter,
   # which is not declared here (karpenter lives in ./karpenter). Finish with the karpenter task.
-  access_entries = local.access_entries
+  access_entries = var.access_entries
 
   tags = var.tags_all
 }

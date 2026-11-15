@@ -59,8 +59,8 @@ variable "enable_cluster_creator_admin_permissions" {
   default     = true
 }
 
-variable "admin_user_arn" {
-  description = "IAM user ARN granted cluster admin through an access entry, null to skip"
-  type        = string
-  default     = "arn:aws:iam::066477712859:user/andrew.ozhegov"
+variable "access_entries" {
+  description = "EKS access entries (see terraform-aws-modules/eks access_entries), e.g. cluster admins"
+  type        = any
+  default     = {}
 }
