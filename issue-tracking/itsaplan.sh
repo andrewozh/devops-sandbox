@@ -6,7 +6,7 @@ RUNTIME_DIR="${ROOT_DIR}/.local/itsaplan"
 BACKUP_DIR="${ROOT_DIR}/.local/backups/itsaplan"
 ENV_FILE="${RUNTIME_DIR}/.env"
 REPO_URL="https://github.com/croffasia/itsaplan.git"
-DEFAULT_VERSION="1.10.0"
+DEFAULT_VERSION="2.0.0"
 PROJECT="itsaplan"
 KEEP_BACKUPS="${KEEP_BACKUPS:-14}"
 

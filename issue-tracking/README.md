@@ -16,7 +16,7 @@ Local [It's a Plan](https://itsaplan.dev) instance used to plan DevOps Sandbox. 
 ./issue-tracking/itsaplan.sh logs [api]
 ./issue-tracking/itsaplan.sh backup       # database + attachments + .env
 ./issue-tracking/itsaplan.sh restore <dir>
-./issue-tracking/itsaplan.sh upgrade 1.10.0
+./issue-tracking/itsaplan.sh upgrade 2.0.0
 ./issue-tracking/itsaplan.sh stop
 ./issue-tracking/itsaplan.sh destroy      # removes containers and data volumes
 ```
