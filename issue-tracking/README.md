@@ -2,6 +2,12 @@
 
 Local [It's a Plan](https://itsaplan.dev) instance used to plan DevOps Sandbox. The decision, requirements and the model are in [ISSUE-TRACKING.md](../ISSUE-TRACKING.md).
 
+## Where it runs
+
+The instance runs on the Floci Kubernetes cluster as the Argo CD application `itsaplan` (`applications/itsaplan`). Web: <http://issues.home.lab>. API: <http://api.issues.home.lab>. The database is in CloudNativePG, and the secrets are in Vault (`common/itsaplan/*`).
+
+The runner stays on this machine (`bin/itsaplan-runner.sh`) and polls the API URL above. The Docker stack below is stopped and kept as a fallback; its data volumes still exist and `.local/backups/itsaplan/` holds the last backup.
+
 ## Requirements
 
 - Docker with Compose v2
