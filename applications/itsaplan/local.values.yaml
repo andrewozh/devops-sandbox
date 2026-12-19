@@ -1,7 +1,7 @@
-# The web host is served by the repo's _chart (http redirects to https). The api host has its
-# own ingress, templates/ingress-api.yaml, because it must also answer on plain http.
-apiHost: api.issues.home.lab
-
+# Two instances of the repo's _chart render the ingresses: `chart` serves the web host (http
+# redirects to https), `chart-api` serves the api host without the redirect, because the local
+# runner and MCP clients call the api over plain http (Node does not trust the private CA).
+# The browser uses https (API_URL).
 chart:
   nameOverride: itsaplan
   kind: None
@@ -15,6 +15,22 @@ chart:
           - path: /
             service: itsaplan-web
             port: 3001
+
+chart-api:
+  fullnameOverride: itsaplan-api
+  kind: None
+  serviceAccount:
+    create: false
+  ingress:
+    enabled: true
+    annotations:
+      nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    hosts:
+      - host: api.issues.home.lab
+        paths:
+          - path: /
+            service: itsaplan-api
+            port: 3000
 
 itsaplan:
   api:
