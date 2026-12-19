@@ -1,4 +1,4 @@
-.PHONY: floci infra aws-profile kubeconfig argocd ca ca-secret trust-ca untrust-ca prepare git root vault dnsmasq dnsmasq-config dnsmasq-start dnsmasq-resolver dnsmasq-test dnsmasq-remove destroy
+.PHONY: floci infra aws-profile kubeconfig argocd ca ca-secret trust-ca untrust-ca prepare git root vault stop start dnsmasq dnsmasq-config dnsmasq-start dnsmasq-resolver dnsmasq-test dnsmasq-remove destroy
 all: floci infra aws-profile kubeconfig argocd prepare git root
 
 export TG_TF_PATH := tofu
@@ -121,8 +121,22 @@ dnsmasq-remove: ## Undo dnsmasq setup for $(DOMAIN)
 	rm -f $(BREW)/etc/dnsmasq.d/$(DOMAIN).conf
 	sudo brew services stop dnsmasq
 
-destroy: ## Delete everything from Floci and stop it (also containers and volumes Floci leaves behind, e.g. the ECR registry)
+stop: ## Stop everything Floci runs (frees CPU and memory), state is kept; `make start` brings it back
+	-docker stop floci-ingress-proxy
+	@ids="$$(docker ps -q --filter label=floci_emulator=floci-aws)"; [ -z "$$ids" ] || docker stop -t 30 $$ids
+	docker compose stop
+
+start: ## Start Floci again after `make stop` (Floci re-adopts its cluster; the restart refreshes Docker Desktop's stale port forward)
+	docker compose up -d --force-recreate
+	@until curl -sf -m 2 http://localhost:4566/_floci/health >/dev/null; do sleep 2; done
+	@ids="$$(docker ps -aq --filter label=floci_emulator=floci-aws)"; [ -z "$$ids" ] || docker restart $$ids
+	@until kubectl get nodes --request-timeout=8s >/dev/null 2>&1; do sleep 5; done
+	kubectl wait --for=condition=Ready node --all --timeout=300s
+	# Vault comes back sealed: make vault
+
+destroy: ## Delete everything from Floci and stop it (also containers and volumes Floci leaves behind, e.g. the ECR registry, and the terraform state)
 	cd $(TF) && terragrunt run --all --non-interactive -- destroy -auto-approve || true
 	@ids="$$(docker ps -aq --filter label=floci_emulator=floci-aws)"; [ -z "$$ids" ] || docker rm -f $$ids
 	docker compose down
 	@vols="$$(docker volume ls -q --filter name=floci-aws)"; [ -z "$$vols" ] || docker volume rm $$vols
+	rm -rf $(TF)/.state
