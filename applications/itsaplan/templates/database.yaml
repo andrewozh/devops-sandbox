@@ -1,7 +1,9 @@
+# The CNPG cluster lives in the postgres namespace; the role itself is declared in applications/postgres.
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata:
   name: psql-db-postgres-cluster-itsaplan
+  namespace: postgres
 spec:
   databaseReclaimPolicy: retain
   name: itsaplan
