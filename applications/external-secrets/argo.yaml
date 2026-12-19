@@ -1,2 +1,4 @@
 destination: all
 namespace: vault
+syncOptions:
+  - ServerSideApply=true
