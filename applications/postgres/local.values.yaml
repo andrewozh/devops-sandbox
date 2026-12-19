@@ -10,6 +10,7 @@ cluster:
     storage:
       size: 2Gi
     roles:
+      # database and password secret: applications/itsaplan
       - name: itsaplan
         ensure: present
         comment: ItsaPlan issue tracker
