@@ -5,6 +5,9 @@ chart:
     create: false
   ingress:
     enabled: true
+    annotations:
+      # local clients (runner, MCP) use plain http; Node does not trust the private CA
+      nginx.ingress.kubernetes.io/ssl-redirect: "false"
     hosts:
       - host: issues.home.lab
         paths:
