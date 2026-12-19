@@ -4,6 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_DIR="${ROOT_DIR}/.local/itsaplan"
 BACKUP_DIR="${ROOT_DIR}/.local/backups/itsaplan"
+AGENT_DIR="${ROOT_DIR}/issue-tracking/itsaplan-agent"
+RUNNER_SCRIPT="${ROOT_DIR}/../../bin/itsaplan-runner.sh"
+RUNNER_PID="${AGENT_DIR}/runner.pid"
+RUNNER_LOG="${AGENT_DIR}/runner.log"
 ENV_FILE="${RUNTIME_DIR}/.env"
 REPO_URL="https://github.com/croffasia/itsaplan.git"
 DEFAULT_VERSION="2.0.0"
@@ -26,6 +30,8 @@ Commands:
   upgrade [version]    Back up, switch to a version (default ${DEFAULT_VERSION}) and restart
   open                 Open the web UI
   url                  Print the web and API URLs
+  runner start|stop|status|logs
+                       Run the agent runner (bin/itsaplan-runner.sh) detached from the shell
   destroy              Remove containers, volumes and the runtime directory
 EOF
 }
@@ -206,6 +212,53 @@ installed_version() {
     || echo "unknown (pinned: $(env_value VERSION))"
 }
 
+runner_pid() {
+  local pid
+  pid="$(cat "${RUNNER_PID}" 2>/dev/null || true)"
+  [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null && echo "${pid}"
+}
+
+runner_itsaplan() {
+  local action="${1:-}" pid
+  case "${action}" in
+    start)
+      if pid="$(runner_pid)"; then echo "Runner already running (pid ${pid})."; return 0; fi
+      [[ -x "${RUNNER_SCRIPT}" ]] || { echo "Missing ${RUNNER_SCRIPT}" >&2; exit 1; }
+      # A new session makes the runner its own process group, so 'runner stop' also ends npx's node child.
+      python3 - "${RUNNER_SCRIPT}" "${RUNNER_LOG}" "${RUNNER_PID}" <<'PY'
+import subprocess, sys
+script, log, pidfile = sys.argv[1:4]
+proc = subprocess.Popen([script], stdin=subprocess.DEVNULL, stdout=open(log, "ab"),
+                        stderr=subprocess.STDOUT, start_new_session=True)
+open(pidfile, "w").write(str(proc.pid))
+PY
+      sleep 2
+      if pid="$(runner_pid)"; then
+        echo "Runner started (pid ${pid}). Logs: $0 runner logs"
+      else
+        rm -f "${RUNNER_PID}"
+        echo "Runner exited right away. Last log lines:" >&2
+        tail -n 20 "${RUNNER_LOG}" >&2
+        exit 1
+      fi
+      ;;
+    stop)
+      if pid="$(runner_pid)"; then
+        kill -TERM -- "-${pid}"
+        echo "Runner stopped (pid ${pid})."
+      else
+        echo "Runner is not running."
+      fi
+      rm -f "${RUNNER_PID}"
+      ;;
+    status)
+      if pid="$(runner_pid)"; then echo "Runner running (pid ${pid})."; else echo "Runner is not running."; fi
+      ;;
+    logs) tail -n 100 -f "${RUNNER_LOG}" ;;
+    *) echo "Usage: $0 runner start|stop|status|logs" >&2; exit 1 ;;
+  esac
+}
+
 destroy_itsaplan() {
   require_install
   echo "This deletes the containers, ALL data volumes and ${RUNTIME_DIR}."
@@ -229,6 +282,7 @@ case "${command}" in
   upgrade)  shift; upgrade_itsaplan "$@" ;;
   open)     require_install; open "$(web_url)" ;;
   url)      require_install; echo "$(web_url)"; echo "$(api_url)" ;;
+  runner)   shift; runner_itsaplan "$@" ;;
   destroy)  destroy_itsaplan ;;
   *)        usage; [[ -n "${command}" ]] && exit 1 ;;
 esac
