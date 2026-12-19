@@ -1,0 +1,24 @@
+namespace: default
+# in-cluster git daemon, see bootstrap/floci/local-git-server.yaml
+repo: git://git-server.default.svc.cluster.local/
+# HEAD of the repo copied into the git server (the checked out branch)
+targetRevision: HEAD
+
+# only these applications (applications/<name>/argo.yaml), empty = all
+apps:
+  - cert-manager
+  - ingress-nginx
+  - kube-prometheus-stack
+  - vault
+
+clouds:
+  - name: local
+    accounts:
+      - name: floci
+        environments:
+          - name: common
+
+global:
+  cloud: local
+  account: floci
+  env: common

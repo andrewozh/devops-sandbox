@@ -1,2 +1,11 @@
 destination: all
 namespace: vault
+syncOptions:
+  - RespectIgnoreDifferences=true
+# the agent injector writes its own CA into the webhook configuration
+ignoreDifferences:
+  - group: admissionregistration.k8s.io
+    kind: MutatingWebhookConfiguration
+    name: vault-agent-injector-cfg
+    jqPathExpressions:
+      - .webhooks[]?.clientConfig.caBundle

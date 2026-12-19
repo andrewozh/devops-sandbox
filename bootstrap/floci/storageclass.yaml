@@ -1,0 +1,10 @@
+# k3s in Floci has no StorageClass; applications/*/local*.values.yaml ask for `standard` (kind default)
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: standard
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete

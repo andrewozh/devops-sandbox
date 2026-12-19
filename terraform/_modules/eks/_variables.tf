@@ -46,3 +46,21 @@ variable "tags_all" {
   type        = map(string)
   default     = {}
 }
+
+variable "use_latest_ami_release_version" {
+  description = "Resolve the latest node AMI release through the public SSM parameter (set false for emulators like Floci)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_cluster_creator_admin_permissions" {
+  description = "Grant the cluster creator admin access (set false when the caller is not an IAM user/role, e.g. Floci)"
+  type        = bool
+  default     = true
+}
+
+variable "access_entries" {
+  description = "EKS access entries (see terraform-aws-modules/eks access_entries), e.g. cluster admins"
+  type        = any
+  default     = {}
+}

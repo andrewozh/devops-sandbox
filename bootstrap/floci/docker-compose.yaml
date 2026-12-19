@@ -1,0 +1,47 @@
+name: floci
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci
+    networks:
+      default:
+        # fixed: the EKS API server keeps this address in its token webhook URL, set once at cluster creation
+        ipv4_address: 172.23.0.3
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/app/data
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_SERVICES_DOCKER_NETWORK: floci_default
+      # state on disk: `make stop` / `make start` keep IAM, VPC and EKS records
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      # do not try to remove the cluster container when Floci stops
+      FLOCI_SERVICES_EKS_KEEP_RUNNING_ON_SHUTDOWN: "true"
+      FLOCI_SERVICES_EKS_MAX_MEMORY_MIB: "5120"
+
+  # Floci publishes only the EKS API port: publish ingress 80/443 to the host through this proxy
+  ingress-proxy:
+    image: nginx:alpine
+    container_name: floci-ingress-proxy
+    restart: unless-stopped
+    networks:
+      default:
+        ipv4_address: 172.23.0.2
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./ingress-proxy.conf:/etc/nginx/nginx.conf:ro
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.23.0.0/16
+
+volumes:
+  floci-data:
+    name: floci-aws-data

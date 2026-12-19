@@ -1,0 +1,3 @@
+# no istio east-west gateway on the single Floci cluster
+istio:
+  enabled: false

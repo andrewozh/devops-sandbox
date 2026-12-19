@@ -18,9 +18,15 @@ spec:
       generators:
       - git:
           repoURL: {{ $.Values.repo }}
-          revision: main
+          revision: {{ $.Values.targetRevision | default "main" }}
           files:
+{{- if $.Values.apps }}
+{{- range $app := $.Values.apps }}
+            - path: 'applications/{{ $app }}/argo.yaml'
+{{- end }}
+{{- else }}
             - path: 'applications/*/argo.yaml'
+{{- end }}
       - clusters:
           selector:
             matchLabels:
@@ -67,7 +73,7 @@ spec:
       project: default
       source:
         repoURL: {{ $.Values.repo }}
-        targetRevision: main
+        targetRevision: {{ $.Values.targetRevision | default "main" }}
         path: {{`'{{index .path.segments 0}}/{{index .path.segments 1}}'`}}
         helm:
           releaseName: {{`'{{index .path.segments 1}}'`}}
@@ -102,6 +108,9 @@ spec:
         {{- end }}
         {{- end }}
     spec:
+      {{- if hasKey . "ignoreDifferences" }}
+      ignoreDifferences: {{ .ignoreDifferences | toJson }}
+      {{- end }}
       syncPolicy:
         {{- if and (hasKey . "autosync") .autosync }}
         automated:
