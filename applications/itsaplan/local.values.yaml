@@ -1,0 +1,25 @@
+chart:
+  nameOverride: itsaplan
+  kind: None
+  serviceAccount:
+    create: false
+  ingress:
+    enabled: true
+    hosts:
+      - host: issues.home.lab
+        paths:
+          - path: /
+            service: itsaplan-web
+            port: 3001
+      - host: api.issues.home.lab
+        paths:
+          - path: /
+            service: itsaplan-api
+            port: 3000
+
+itsaplan:
+  api:
+    env:
+      APP_URL: https://issues.home.lab
+      API_URL: https://api.issues.home.lab
+      COOKIE_DOMAIN: issues.home.lab
