@@ -2,13 +2,13 @@
 generated:
   db:
     length: 32
-  betterAuth:
+  better-auth:
     length: 48
-  encryptionKey:
+  encryption-key:
     length: 48
-  s3AccessKey:
+  s3-access-key:
     length: 20
-  s3SecretKey:
+  s3-secret-key:
     length: 40
 
 itsaplan:
