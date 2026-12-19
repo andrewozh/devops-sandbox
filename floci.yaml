@@ -7,8 +7,12 @@ targetRevision: HEAD
 # only these applications (applications/<name>/argo.yaml), empty = all
 apps:
   - cert-manager
+  - cloudnative-pg
+  - external-secrets
   - ingress-nginx
+  - itsaplan
   - kube-prometheus-stack
+  - postgres
   - vault
 
 clouds:

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: itsaplan
+version: 0.1.0
+dependencies:
+  - name: itsaplan
+    version: 2.0.0
+    repository: oci://ghcr.io/croffasia/charts
+  - name: chart
+    version: 0.1.0
+    repository: file://../../_chart

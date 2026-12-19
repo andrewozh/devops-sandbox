@@ -1,0 +1,20 @@
+itsaplan:
+  fullnameOverride: itsaplan
+
+  # Postgres comes from CloudNativePG (applications/postgres).
+  postgresql:
+    enabled: false
+  externalDatabase:
+    # TODO: replace with the credentials of the CNPG-generated secret (psql-role-itsaplan).
+    url: "postgres://itsaplan:CHANGEME@postgres-cluster-rw.postgres.svc.cluster.local:5432/itsaplan"
+
+  api:
+    env:
+      S3_BUCKET: planner-attachments
+
+  # TODO: BETTER_AUTH_SECRET, APP_ENCRYPTION_KEY and the S3 keys come from Vault.
+  secrets: {}
+
+  # The ingress is rendered by the repo's _chart (see local.values.yaml).
+  ingress:
+    enabled: false

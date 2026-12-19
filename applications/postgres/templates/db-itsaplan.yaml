@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: psql-db-postgres-cluster-itsaplan
+spec:
+  databaseReclaimPolicy: retain
+  name: itsaplan
+  owner: itsaplan
+  cluster:
+    name: postgres-cluster
+  extensions:
+  - name: pg_trgm
+    ensure: present
