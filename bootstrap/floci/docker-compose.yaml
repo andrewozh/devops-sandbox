@@ -3,6 +3,10 @@ services:
   floci:
     image: floci/floci:latest
     container_name: floci
+    networks:
+      default:
+        # fixed: the EKS API server keeps this address in its token webhook URL, set once at cluster creation
+        ipv4_address: 172.23.0.3
     ports:
       - "127.0.0.1:4566:4566"
     volumes:
@@ -23,11 +27,20 @@ services:
     image: nginx:alpine
     container_name: floci-ingress-proxy
     restart: unless-stopped
+    networks:
+      default:
+        ipv4_address: 172.23.0.2
     ports:
       - "127.0.0.1:80:80"
       - "127.0.0.1:443:443"
     volumes:
       - ./ingress-proxy.conf:/etc/nginx/nginx.conf:ro
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.23.0.0/16
 
 volumes:
   floci-data:
