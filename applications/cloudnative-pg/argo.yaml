@@ -1,2 +1,4 @@
 destination: all
 namespace: postgres
+syncOptions:
+  - ServerSideApply=true
