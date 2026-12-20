@@ -1,7 +1,10 @@
-# Two instances of the repo's _chart render the ingresses: `chart` serves the web host (http
-# redirects to https), `chart-api` serves the api host without the redirect, because the local
-# runner and MCP clients call the api over plain http (Node does not trust the private CA).
-# The browser uses https (API_URL).
+# The browser uses one origin: the web at https://issues.home.lab and the api under /api of the
+# same host (API_URL). Safari drops the session cookie when the api is on another host. nginx
+# removes the /api prefix; the web path captures an empty group so the same rewrite leaves
+# its paths unchanged.
+#
+# `chart-api` serves the api host without the https redirect for the local runner and MCP
+# clients, which call it over plain http (Node does not trust the private CA).
 chart:
   nameOverride: itsaplan
   kind: None
@@ -9,10 +12,18 @@ chart:
     create: false
   ingress:
     enabled: true
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+      nginx.ingress.kubernetes.io/rewrite-target: /$2
     hosts:
       - host: issues.home.lab
         paths:
-          - path: /
+          - path: /api(/|$)(.*)
+            pathType: ImplementationSpecific
+            service: itsaplan-api
+            port: 3000
+          - path: /()(.*)
+            pathType: ImplementationSpecific
             service: itsaplan-web
             port: 3001
 
@@ -36,5 +47,4 @@ itsaplan:
   api:
     env:
       APP_URL: https://issues.home.lab
-      API_URL: https://api.issues.home.lab
-      COOKIE_DOMAIN: issues.home.lab
+      API_URL: https://issues.home.lab/api
