@@ -4,9 +4,9 @@ Local [It's a Plan](https://itsaplan.dev) instance used to plan DevOps Sandbox. 
 
 ## Where it runs
 
-The instance runs on the Floci Kubernetes cluster as the Argo CD application `itsaplan` (`applications/itsaplan`). Web: <http://issues.home.lab>. API: <http://api.issues.home.lab>. The database is in CloudNativePG, and the secrets are in Vault (`common/itsaplan/*`).
+The instance runs on the Floci Kubernetes cluster as the Argo CD application `itsaplan` (`applications/itsaplan`). Web: <https://issues.home.lab> (http redirects to https). API: <https://issues.home.lab/api>. The database is in CloudNativePG, and the secrets are in Vault (`common/itsaplan/*`).
 
-The runner stays on this machine (`bin/itsaplan-runner.sh`) and polls the API URL above. The Docker stack below is stopped and kept as a fallback; its data volumes still exist and `.local/backups/itsaplan/` holds the last backup.
+The runner stays on this machine (`bin/itsaplan-runner.sh`) and polls the API URL above. The certificate comes from the project's private CA, so the script starts Node with `--use-system-ca`. The Docker stack below is stopped and kept as a fallback; its data volumes still exist and `.local/backups/itsaplan/` holds the last backup.
 
 ## Requirements
 

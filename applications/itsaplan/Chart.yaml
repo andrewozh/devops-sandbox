@@ -8,7 +8,3 @@ dependencies:
   - name: chart
     version: 0.1.0
     repository: file://../../_chart
-  - name: chart
-    alias: chart-api
-    version: 0.1.0
-    repository: file://../../_chart

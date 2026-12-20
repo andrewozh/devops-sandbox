@@ -1,10 +1,3 @@
-# The browser uses one origin: the web at https://issues.home.lab and the api under /api of the
-# same host (API_URL). Safari drops the session cookie when the api is on another host. nginx
-# removes the /api prefix; the web path captures an empty group so the same rewrite leaves
-# its paths unchanged.
-#
-# `chart-api` serves the api host without the https redirect for the local runner and MCP
-# clients, which call it over plain http (Node does not trust the private CA).
 chart:
   nameOverride: itsaplan
   kind: None
@@ -26,22 +19,6 @@ chart:
             pathType: ImplementationSpecific
             service: itsaplan-web
             port: 3001
-
-chart-api:
-  fullnameOverride: itsaplan-api
-  kind: None
-  serviceAccount:
-    create: false
-  ingress:
-    enabled: true
-    annotations:
-      nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    hosts:
-      - host: api.issues.home.lab
-        paths:
-          - path: /
-            service: itsaplan-api
-            port: 3000
 
 itsaplan:
   api:
