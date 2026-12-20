@@ -1,4 +1,3 @@
-# Secrets generated once and kept in Vault; names are the keys used in templates/secrets.yaml.
 generated:
   db:
     length: 32
@@ -14,10 +13,8 @@ generated:
 itsaplan:
   fullnameOverride: itsaplan
 
-  # DATABASE_URL, BETTER_AUTH_SECRET, APP_ENCRYPTION_KEY and the S3 keys: templates/secrets.yaml
   existingSecret: itsaplan-env
 
-  # Postgres comes from CloudNativePG (applications/postgres).
   postgresql:
     enabled: false
 
@@ -25,6 +22,5 @@ itsaplan:
     env:
       S3_BUCKET: planner-attachments
 
-  # The ingress is rendered by the repo's _chart (see local.values.yaml).
   ingress:
     enabled: false
